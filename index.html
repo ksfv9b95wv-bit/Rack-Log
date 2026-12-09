@@ -285,20 +285,22 @@ const PLAN = {
       { id: "facepull", n: "Face pulls", sets: 3, reps: "12–15", rest: 60, step: 2.5,
         how: ["Rope at upper-chest height.", "Pull towards your face, hands ending beside your ears.", "Squeeze the upper back for a second, then return slowly."],
         tip: "Offsets hours of hunching at a desk and in the car." },
-      { id: "sideplank", n: "Side plank", sets: 3, reps: "20–30 s each side", rest: 30, step: 5, timed: true,
-        how: ["Lie on your side, elbow under your shoulder, feet stacked.", "Lift your hips so your body is one straight line from head to feet.", "Hold without letting the hips sag, then switch sides.", "Log the shorter of your two holds."],
-        tip: "Works the hip muscles that stop the knee caving in, as well as your core." },
-      { id: "deadbug", n: "Dead bug", sets: 3, reps: "8 each side", rest: 45, step: 2, timed: true, u: "reps", uLong: "reps",
-        how: ["Lie on your back, arms pointing at the ceiling, knees bent at 90° over your hips.", "Press your lower back flat into the floor and keep it there.", "Slowly lower the opposite arm and leg towards the floor, then return.", "Alternate sides. Stop the set if your back starts to arch."],
-        tip: "Log reps per side. When 12 each side feels Good, hold a light dumbbell or slow the movement down." },
       { id: "curl", n: "Dumbbell curl", sets: 3, reps: "10–12", rest: 0, step: 2, perHand: true,
         how: ["Elbows pinned to your sides.", "Curl up without swinging, then lower over 2 seconds.", "Go straight into triceps pushdown, then rest."] },
       { id: "pushdown", n: "Cable triceps pushdown", sets: 3, reps: "10–12", rest: 60, step: 2.5,
         how: ["Elbows tucked at your sides.", "Push down until arms are straight and squeeze.", "Let the bar rise to chest height under control."] }
     ] },
-  wed: { short: "Spin", title: "Spin class", mins: 30, cardio: true,
-    warm: "Saddle height: knee slightly bent at the bottom of the pedal stroke.",
-    steps: ["Arrive a few minutes early and set the bike up.", "Follow the class at a level where you could still say a few words.", "Use this as active recovery between Monday's legs and Thursday.", "Finish with 3 minutes of easy spinning and a quad stretch."] },
+  wed: { short: "Spin", title: "Spin class + core", mins: 40, cardio: true,
+    warm: "Saddle height: knee slightly bent at the bottom of the pedal stroke. Do the core work straight after the class, while you're warm.",
+    steps: ["Arrive a few minutes early and set the bike up.", "Follow the class at a level where you could still say a few words.", "Use this as active recovery between Monday's legs and Thursday.", "Finish with 3 minutes of easy spinning and a quad stretch.", "Then do the side plank and dead bug below (about 10 minutes)."],
+    ex: [
+      { id: "sideplank", n: "Side plank", sets: 3, reps: "20–30 s each side", rest: 30, step: 5, timed: true,
+        how: ["Lie on your side, elbow under your shoulder, feet stacked.", "Lift your hips so your body is one straight line from head to feet.", "Hold without letting the hips sag, then switch sides.", "Log the shorter of your two holds."],
+        tip: "Works the hip muscles that stop the knee caving in, as well as your core." },
+      { id: "deadbug", n: "Dead bug", sets: 3, reps: "8 each side", rest: 45, step: 2, timed: true, u: "reps", uLong: "reps",
+        how: ["Lie on your back, arms pointing at the ceiling, knees bent at 90° over your hips.", "Press your lower back flat into the floor and keep it there.", "Slowly lower the opposite arm and leg towards the floor, then return.", "Alternate sides. Stop the set if your back starts to arch."],
+        tip: "Log reps per side. When 12 each side feels Good, hold a light dumbbell or slow the movement down." }
+    ] },
   thu: { short: "Full", title: "Full body (moderate)", mins: 60,
     warm: "5 min easy bike, 2×15 glute bridges, 2×10 band walks, light set of trap bar deadlift.",
     ex: [
@@ -658,7 +660,7 @@ function render() {
   if (!todayKey) html += `<div class="note restday"><b>Rest day</b>Weekend is for recovery and dog walks. Here's Monday's session ready for next time.</div>`;
   html += `<div class="note"><b>Warm-up</b>${esc(d.warm)}</div>`;
   if (d.cardio) html += `<div class="note"><b>Steps</b><ol class="how">${d.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></div>`;
-  else html += d.ex.map(exCard).join("");
+  if (d.ex) html += d.ex.map(exCard).join("");
   html += d.cardio ? cardioPanel(d, saved) : finishPanel(d, saved);
   $("#day").innerHTML = html;
   wire();
@@ -722,6 +724,7 @@ function summaryCard(L, big) {
     return `<div class="saved">${head}${big ? `<h3>Session saved</h3>` : ""}
       <div class="meta"><span class="chip">${L.mins} min</span>${L.intervals != null ? `<span class="chip">${L.intervals} run intervals</span>` : ""}${L.feel ? `<span class="chip plain">${["", "Easy", "Good", "Hard"][L.feel]}</span>` : ""}</div>
       ${p && L.intervals != null && p.intervals != null ? `<p>${L.intervals - p.intervals >= 0 ? "+" : ""}${L.intervals - p.intervals} intervals vs last time.</p>` : ""}
+      ${L.total ? `<p>Core: ${L.sets} of ${L.total} sets logged${(L.ex || []).filter(x => x.dir === "up").length ? `. Going up next time on ${(L.ex || []).filter(x => x.dir === "up").map(x => esc(x.n)).join(" and ")}` : ""}.</p>` : ""}
       ${L.notes ? `<p class="muted">${esc(L.notes)}</p>` : ""}</div>`;
   }
   const p = prevLog(L);
@@ -737,9 +740,7 @@ function summaryCard(L, big) {
     ${ups.length ? `<div><p><b>Next time, go up on:</b></p><ul>${ups.map(x => `<li>${esc(x.n)}: ${nv(x)}</li>`).join("")}</ul></div>` : ""}
     ${L.notes ? `<p class="muted">${esc(L.notes)}</p>` : ""}</div>`;
 }
-function finishWorkout() {
-  const dk = current, d = PLAN[dk], st = dayStats(dk);
-  if (!st.sets) return;
+function exSummary(d) {
   const ex = [];
   d.ex.forEach(e => {
     const t = todaySession(e);
@@ -752,6 +753,12 @@ function finishWorkout() {
     const n = suggest(e, side, rec(e).sessions);
     ex.push({ id: e.id, n: e.n, sets: done, top, timed: !!e.timed, u: e.u || null, assist: !!e.assist, best, next: n.w, dir: n.dir });
   });
+  return ex;
+}
+function finishWorkout() {
+  const dk = current, d = PLAN[dk], st = dayStats(dk);
+  if (!st.sets) return;
+  const ex = exSummary(d);
   const key = logKey(dk);
   data[key] = { kind: "weights", d: TODAY, day: dk, title: d.title, saved: new Date().toISOString(),
     notes: ($("#notes-" + dk)?.value || "").trim(), sets: st.sets, total: st.total, volume: st.vol, ex };
@@ -765,6 +772,7 @@ function saveCardio() {
   const L = { kind: "cardio", d: TODAY, day: dk, title: d.title, saved: new Date().toISOString(), mins,
     feel: cfeel[dk] ?? prev?.feel ?? null, notes: ($("#notes-" + dk)?.value || "").trim() };
   if (d.intervals) L.intervals = num($("#ints-" + dk).value);
+  if (d.ex) { const st = dayStats(dk); L.sets = st.sets; L.total = st.total; L.ex = exSummary(d); }
   data[logKey(dk)] = L;
   persist(logKey(dk)); toast("Session saved"); render(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -814,9 +822,9 @@ function renderProgress() {
   html += `<section class="panel"><h3>Leg balance</h3>${balance.length ? balance.join("") : `<p class="muted">Rate sets on both legs in a single-leg exercise to compare them.</p>`}</section>`;
 
   html += `<section class="panel"><h3>Workout history</h3>${logs.length ? logs.map(l => {
-    const line = l.kind === "cardio" ? `${l.mins} min${l.intervals != null ? ` · ${l.intervals} intervals` : ""}` : `${l.sets} sets${l.volume ? ` · ${fmtInt(l.volume)} kg` : ""}`;
+    const line = l.kind === "cardio" ? `${l.mins} min${l.intervals != null ? ` · ${l.intervals} intervals` : ""}${l.total ? ` · ${l.sets} core sets` : ""}` : `${l.sets} sets${l.volume ? ` · ${fmtInt(l.volume)} kg` : ""}`;
     return `<details class="hist" data-log="${l.key}"${openLogs.has(l.key) ? " open" : ""}><summary><span class="hs"><b>${longDate(l.d)}</b><small>${esc(l.title)}</small></span><span class="muted">${line}</span></summary>
-      <div class="hb">${l.kind === "cardio" ? "" : `<ul>${(l.ex || []).map(x => `<li>${esc(x.n)}: ${x.sets} sets, top ${x.timed ? x.top + " " + (x.u || "s") : kg(x.top)}${x.best ? ' <span class="up">new best</span>' : ""}</li>`).join("")}</ul>`}
+      <div class="hb">${l.kind === "cardio" && !(l.ex || []).length ? "" : `<ul>${(l.ex || []).map(x => `<li>${esc(x.n)}: ${x.sets} sets, top ${x.timed ? x.top + " " + (x.u || "s") : kg(x.top)}${x.best ? ' <span class="up">new best</span>' : ""}</li>`).join("")}</ul>`}
       ${l.feel ? `<p>Effort: ${["", "Easy", "Good", "Hard"][l.feel]}</p>` : ""}${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ""}
       ${confirmDel === l.key ? `<div class="row"><span>Delete this entry? Logged sets stay.</span><button type="button" class="btn" data-del-yes="${l.key}">Delete</button><button type="button" class="btn ghost" data-del-no="1">Keep</button></div>` : `<button type="button" class="linkbtn" data-del="${l.key}">Delete entry</button>`}</div></details>`;
   }).join("") : `<p class="muted">Finished workouts appear here. Use Finish &amp; save workout at the bottom of each day.</p>`}</section>`;
